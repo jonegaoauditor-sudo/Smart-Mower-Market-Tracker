@@ -1,5 +1,6 @@
 import json
 import sqlite3
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -31,6 +32,32 @@ class MarketTrackerTests(unittest.TestCase):
             self.assertEqual(market_tracker.save_articles(connection, [article]), [article])
             self.assertEqual(market_tracker.save_articles(connection, [article]), [])
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM articles").fetchone()[0], 1)
+
+    @patch("market_tracker.analyze_with_gemini", side_effect=["first analysis", "second analysis"])
+    @patch("market_tracker.fetch_feed")
+    def test_run_once_keeps_articles_over_limit_pending(self, mock_fetch, mock_analyze):
+        first = market_tracker.parse_feed(RSS, "https://example.com/feed")[0]
+        second = market_tracker.Article(
+            title="Another mower launch",
+            url="https://example.com/another",
+            published="",
+            summary="",
+            feed_url=first.feed_url,
+        )
+        mock_fetch.return_value = [first, second]
+
+        with tempfile.TemporaryDirectory() as directory:
+            database = f"{directory}/market.sqlite3"
+            first_run = market_tracker.run_once(["feed"], database, "key", "model", 1)
+            second_run = market_tracker.run_once(["feed"], database, "key", "model", 1)
+            third_run = market_tracker.run_once(["feed"], database, "key", "model", 1)
+
+            self.assertEqual(len(first_run[1]), 1)
+            self.assertEqual(len(second_run[1]), 1)
+            self.assertNotEqual(first_run[1][0].url, second_run[1][0].url)
+            self.assertEqual(third_run[1], [])
+            self.assertIsNone(third_run[2])
+            self.assertEqual(mock_analyze.call_count, 2)
 
     def test_gemini_requires_api_key(self):
         article = market_tracker.parse_feed(RSS, "https://example.com/feed")[0]
