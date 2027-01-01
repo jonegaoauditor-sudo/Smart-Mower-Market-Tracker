@@ -15,7 +15,7 @@ config = types.GenerateContentConfig(
 # 3. 调用模型
 try:
     response = client.models.generate_content(
-        model='gemini-2.5-flash',
+        model='gemini-3.5-flash-lite',
         contents='请简述智能割草机市场的核心增长驱动力。',
         config=config,
     )
