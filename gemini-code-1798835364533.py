@@ -1,4 +1,5 @@
-import os
+from datetime import datetime
+from pathlib import Path
 from google import genai
 from google.genai import types
 
@@ -20,26 +21,26 @@ try:
         config=config,
     )
 
-    # 4. 输出结果
+    # 4. 输出结果并保存 Markdown
+    report_text = response.text or ""
     print("AI 响应内容:")
-    print(response.text)
+    print(report_text)
+
+    now = datetime.now()
+    output_dir = Path(__file__).resolve().parent
+    filename = f"割草机分析报告_{now.strftime('%Y%m%d_%H%M%S')}.md"
+    report_path = output_dir / filename
+
+    md_content = f"""# 智能割草机市场分析报告
+
+- 生成时间：{now.strftime('%Y-%m-%d %H:%M:%S')}
+- 模型：`gemini-3.5-flash-lite`
+
+{report_text}
+"""
+
+    report_path.write_text(md_content, encoding="utf-8")
+    print(f"已保存至：{report_path}")
 
 except Exception as e:
     print(f"调用发生错误: {e}")
-    from datetime import datetime
-from pathlib import Path
-
-output_dir = Path(__file__).resolve().parent
-filename = f"割草机分析报告_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
-report_path = output_dir / filename
-
-md_content = f"""# 智能割草机市场分析报告
-
-- 生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
-- 模型：`gemini-3.5-flash-lite`
-
-{response.text}
-"""
-
-report_path.write_text(md_content, encoding="utf-8")
-print(f"已保存至：{report_path}")
