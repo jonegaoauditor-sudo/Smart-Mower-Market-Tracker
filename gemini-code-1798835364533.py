@@ -26,3 +26,20 @@ try:
 
 except Exception as e:
     print(f"调用发生错误: {e}")
+    from datetime import datetime
+from pathlib import Path
+
+output_dir = Path(__file__).resolve().parent
+filename = f"割草机分析报告_{datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
+report_path = output_dir / filename
+
+md_content = f"""# 智能割草机市场分析报告
+
+- 生成时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+- 模型：`gemini-3.5-flash-lite`
+
+{response.text}
+"""
+
+report_path.write_text(md_content, encoding="utf-8")
+print(f"已保存至：{report_path}")
